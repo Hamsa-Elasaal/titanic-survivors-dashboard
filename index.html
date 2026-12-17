@@ -113,7 +113,7 @@ footer{margin:40px 0 60px;color:var(--dim);font-size:12.5px;border-top:1px solid
   <h1>Titanic: <em>who lived, and what decided it</em></h1>
   <p class="sub">A Power BI report on 891 passengers of the RMS Titanic, and this interactive adaptation of it. Same figures, same questions, different tool.</p>
   <button class="sound" id="sound" type="button" aria-pressed="false"><span class="dot"></span><span id="sound-label">Play the instrumental</span></button>
-  <audio id="hymn" src="hymn.mp3" preload="none" loop></audio>
+  <audio id="hymn" src="hymn.mp3" preload="metadata" loop></audio>
 </header>
 
 <div class="notice">
@@ -381,15 +381,21 @@ footer{margin:40px 0 60px;color:var(--dim);font-size:12.5px;border-top:1px solid
 (function(){
   var btn = document.getElementById('sound'), au = document.getElementById('hymn'), lab = document.getElementById('sound-label');
   if(!btn || !au) return;
+  function idle(){ btn.setAttribute('aria-pressed','false'); lab.textContent = 'Play the instrumental'; }
   btn.addEventListener('click', function(){
     if(au.paused){
       au.play().then(function(){ btn.setAttribute('aria-pressed','true'); lab.textContent = 'Pause the instrumental'; })
-               .catch(function(){ lab.textContent = 'Audio unavailable'; });
+               .catch(function(){ idle(); });
     } else {
-      au.pause(); btn.setAttribute('aria-pressed','false'); lab.textContent = 'Play the instrumental';
+      au.pause(); idle();
     }
   });
-  au.addEventListener('ended', function(){ btn.setAttribute('aria-pressed','false'); lab.textContent = 'Play the instrumental'; });
+  au.addEventListener('ended', idle);
+  /* if the file cannot be loaded at all, take the control away rather than leave a button that fails */
+  function drop(){ btn.remove(); }
+  au.addEventListener('error', drop);
+  au.addEventListener('stalled', function(){ if(au.networkState === 3) drop(); });
+  if(au.error) drop();
 })();
 </script>
 </body>
